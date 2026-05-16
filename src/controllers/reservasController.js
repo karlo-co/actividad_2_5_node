@@ -51,37 +51,45 @@ const crearReserva = async (req, res) => {
       id_docente = resultado.insertId;
     }
 
-    // Obtener laboratorio
+    // Obtener o crear laboratorio
     const [laboratorioExistente] = await connection.query(
       'SELECT id_laboratorio FROM laboratorios WHERE nombre = ?',
       [laboratorio]
     );
 
-    if (laboratorioExistente.length === 0) {
-      connection.release();
-      return res.status(400).json({ 
-        success: false, 
-        mensaje: 'Laboratorio no encontrado' 
-      });
+    let id_laboratorio;
+    if (laboratorioExistente.length > 0) {
+      id_laboratorio = laboratorioExistente[0].id_laboratorio;
+    } else {
+      const [resultadoLaboratorio] = await connection.query(
+        'INSERT INTO laboratorios (nombre, capacidad) VALUES (?, ?)',
+        [laboratorio, 20]
+      );
+      id_laboratorio = resultadoLaboratorio.insertId;
     }
 
-    const id_laboratorio = laboratorioExistente[0].id_laboratorio;
-
-    // Obtener asignatura
+    // Obtener o crear asignatura
     const [asignaturaExistente] = await connection.query(
       'SELECT id_asignatura FROM asignaturas WHERE nombre = ?',
       [asignatura]
     );
 
-    if (asignaturaExistente.length === 0) {
-      connection.release();
-      return res.status(400).json({ 
-        success: false, 
-        mensaje: 'Asignatura no encontrada' 
-      });
-    }
+    let id_asignatura;
+    if (asignaturaExistente.length > 0) {
+      id_asignatura = asignaturaExistente[0].id_asignatura;
+    } else {
+      const codigoAsignatura = asignatura
+        .normalize('NFD')
+        .replace(/[^A-Za-z0-9]/g, '')
+        .toUpperCase()
+        .slice(0, 10) + Date.now();
 
-    const id_asignatura = asignaturaExistente[0].id_asignatura;
+      const [resultadoAsignatura] = await connection.query(
+        'INSERT INTO asignaturas (nombre, codigo) VALUES (?, ?)',
+        [asignatura, codigoAsignatura]
+      );
+      id_asignatura = resultadoAsignatura.insertId;
+    }
 
     // Verificar que no exista conflicto (mismo laboratorio, fecha y hora)
     const [conflicto] = await connection.query(
