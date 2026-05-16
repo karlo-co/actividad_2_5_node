@@ -1,5 +1,5 @@
 // API base URL
-const API_URL = 'http://localhost:3000/api';
+const API_URL = '/api';
 
 // Elementos del DOM
 const formularioReserva = document.getElementById('formularioReserva');
